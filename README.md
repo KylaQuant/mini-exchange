@@ -4,8 +4,6 @@
 
 **Live demo:** https://mini-exchange-6thc.onrender.com · **API docs:** https://mini-exchange-6thc.onrender.com/docs (first load can take up to a minute if it's been idle)
 
-**Live demo:** _link added after deployment_ · **API docs:** `/docs` on the live site
-
 Fictional companies (ACME, ZETA), simulated prices, no real money.
 
 ## What it does
