@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Exchange</title>
+<style>
+  :root {
+    --bg: #0e1117; --panel: #161b22; --line: #262c36; --ink: #e6e9ef; --muted: #8b93a3;
+    --buy: #2fbf71; --buy-bg: rgba(47,191,113,.14); --sell: #ef5b5b; --sell-bg: rgba(239,91,91,.14);
+    --accent: #7aa2ff; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  header { padding: 18px 24px 10px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 18px; }
+  h1 { font-size: 20px; margin: 0; letter-spacing: .2px; }
+  .sub { color: var(--muted); }
+  header nav { margin-left: auto; display: flex; gap: 14px; }
+  a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
+  .tabs { display: flex; gap: 8px; padding: 6px 24px 14px; flex-wrap: wrap; }
+  .tab { background: var(--panel); border: 1px solid var(--line); color: var(--ink); border-radius: 8px;
+         padding: 8px 14px; cursor: pointer; font: inherit; display: flex; gap: 10px; align-items: baseline; }
+  .tab.active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .tab b { font-size: 15px; } .tab span { font-family: var(--mono); color: var(--muted); font-size: 13px; }
+  main { display: grid; grid-template-columns: minmax(260px, 1fr) minmax(280px, 1fr) minmax(240px, .9fr);
+         gap: 14px; padding: 0 24px 24px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; min-width: 0; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 13px; }
+  th { color: var(--muted); font-weight: 500; text-align: right; padding: 2px 6px 6px; font-family: inherit; }
+  td { text-align: right; padding: 3px 6px; position: relative; }
+  th:first-child, td:first-child { text-align: left; }
+  .ladder tr.row { cursor: pointer; } .ladder tr.row:hover td { background: rgba(255,255,255,.04); }
+  .ladder td.bar { padding: 0; width: 0; }
+  .depth { position: absolute; inset: 1px 0; right: 0; left: auto; z-index: 0; border-radius: 2px; }
+  .ladder td > span { position: relative; z-index: 1; }
+  .ask .px { color: var(--sell); } .bid .px { color: var(--buy); }
+  .spread td { color: var(--muted); text-align: center; padding: 7px; border-top: 1px solid var(--line);
+               border-bottom: 1px solid var(--line); font-size: 12px; }
+  .empty { color: var(--muted); text-align: center; padding: 14px 0; font-family: inherit; }
+  form { display: grid; gap: 10px; }
+  .sides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .side { padding: 9px; border-radius: 8px; border: 1px solid var(--line); background: transparent; color: var(--ink);
+          font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; }
+  .side.buy.on { background: var(--buy-bg); border-color: var(--buy); color: var(--buy); }
+  .side.sell.on { background: var(--sell-bg); border-color: var(--sell); color: var(--sell); }
+  label { display: grid; gap: 4px; color: var(--muted); font-size: 12px; }
+  input, select { background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 7px;
+                  padding: 8px 10px; font: 14px var(--mono); }
+  input:disabled { opacity: .45; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  button.submit { padding: 11px; border: 0; border-radius: 8px; font: 600 14px inherit; font-family: inherit;
+                  cursor: pointer; color: #08110c; background: var(--buy); }
+  button.submit.sell { background: var(--sell); color: #1a0707; }
+  .msg { min-height: 20px; font-size: 13px; color: var(--muted); }
+  .msg.err { color: var(--sell); } .msg.ok { color: var(--ink); }
+  .mine { margin-top: 16px; }
+  .mine td { padding: 4px 6px; }
+  .x { background: none; border: 1px solid var(--line); color: var(--muted); border-radius: 6px; cursor: pointer;
+       font: 12px inherit; padding: 2px 7px; }
+  .x:hover { color: var(--sell); border-color: var(--sell); }
+  .buyc { color: var(--buy); } .sellc { color: var(--sell); } .mutedc { color: var(--muted); }
+  .tape { max-height: 520px; overflow: auto; }
+  footer { color: var(--muted); padding: 0 24px 28px; font-size: 12.5px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Mini Exchange</h1>
+  <span class="sub">A simulated stock exchange · fictional companies, fake prices, no real money</span>
+  <nav><a href="/docs">API docs</a><a href="https://github.com/KylaQuant/mini-exchange">Code on GitHub</a></nav>
+</header>
+
+<div class="tabs" id="tabs"></div>
+
+<main>
+  <section>
+    <h2>Order book</h2>
+    <table class="ladder">
+      <thead><tr><th>Price</th><th>Quantity</th><th>Orders</th></tr></thead>
+      <tbody id="asks"></tbody>
+      <tbody><tr class="spread"><td colspan="3" id="spread">–</td></tr></tbody>
+      <tbody id="bids"></tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>Place an order</h2>
+    <form id="form" autocomplete="off">
+      <div class="sides">
+        <button type="button" class="side buy on" data-side="buy">Buy</button>
+        <button type="button" class="side sell" data-side="sell">Sell</button>
+      </div>
+      <div class="row2">
+        <label>Type
+          <select id="type"><option value="limit">Limit</option><option value="market">Market</option></select>
+        </label>
+        <label>Quantity <input id="qty" type="number" min="1" step="1" value="10" required></label>
+      </div>
+      <label>Limit price <input id="price" type="number" min="0.01" step="0.01" placeholder="click a price in the book"></label>
+      <button class="submit" id="submit">Buy ACME</button>
+      <div class="msg" id="msg"></div>
+    </form>
+    <div class="mine">
+      <h2>Your orders (this session)</h2>
+      <table>
+        <thead><tr><th>Order</th><th>Price</th><th>Filled</th><th>Status</th><th></th></tr></thead>
+        <tbody id="mine"><tr><td colspan="5" class="empty">None yet</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Recent trades</h2>
+    <div class="tape">
+      <table>
+        <thead><tr><th>Time</th><th>Price</th><th>Qty</th></tr></thead>
+        <tbody id="trades"></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Orders are matched by price, then time (price-time priority). Limit orders that don't fully match rest on the book;
+  market orders take what's available and the rest is cancelled. The demo resets when the server restarts, and if it
+  has been idle the first load can take up to a minute.
+</footer>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const fmt = (p) => p == null ? "–" : p.toFixed(2);
+let symbols = [], symbol = null, side = "buy";
+const mine = [];   // this browser session's orders
+
+async function api(path, opts) {
+  const r = await fetch(path, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    let d = body.detail;
+    if (Array.isArray(d)) d = d.map((e) => e.msg.replace(/^Value error, /, "")).join("; ");
+    throw new Error(d || r.statusText);
+  }
+  return body;
+}
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v; else if (k === "onclick") n.onclick = v; else n.setAttribute(k, v);
+  }
+  for (const k of kids) n.append(k instanceof Node ? k : document.createTextNode(k));
+  return n;
+}
+
+async function loadTabs() {
+  symbols = await api("/api/symbols");
+  symbol = symbol || symbols[0];
+  await refreshTabs();
+}
+
+async function refreshTabs() {
+  const tabs = $("tabs");
+  const books = await Promise.all(symbols.map((s) => api(`/api/book/${s}?depth=1`)));
+  tabs.replaceChildren(...books.map((b) => el("button",
+    { class: "tab" + (b.symbol === symbol ? " active" : ""), onclick: () => { symbol = b.symbol; updateButton(); refresh(); } },
+    el("b", {}, b.symbol), el("span", {}, `${fmt(b.best_bid)} / ${fmt(b.best_ask)}`))));
+}
+
+function ladderRows(levels, cls, maxQty) {
+  return levels.map((l) => {
+    const bar = el("div", { class: "depth" });
+    bar.style.width = `${Math.max(4, (l.quantity / maxQty) * 100)}%`;
+    bar.style.background = cls === "ask" ? "var(--sell-bg)" : "var(--buy-bg)";
+    const tr = el("tr", { class: `row ${cls}`, onclick: () => { $("type").value = "limit"; typeChanged(); $("price").value = l.price.toFixed(2); } },
+      el("td", { class: "px" }, el("span", {}, fmt(l.price))),
+      el("td", {}, bar, el("span", {}, String(l.quantity))),
+      el("td", { class: "mutedc" }, el("span", {}, String(l.orders))));
+    return tr;
+  });
+}
+
+async function refresh() {
+  if (!symbol) return;
+  try {
+    const [book, trades] = await Promise.all([api(`/api/book/${symbol}?depth=12`), api(`/api/trades/${symbol}?limit=40`)]);
+    const maxQty = Math.max(1, ...book.bids.map((l) => l.quantity), ...book.asks.map((l) => l.quantity));
+    $("asks").replaceChildren(...(book.asks.length ? ladderRows([...book.asks].reverse(), "ask", maxQty)
+      : [el("tr", {}, el("td", { colspan: 3, class: "empty" }, "No sell orders"))]));
+    $("bids").replaceChildren(...(book.bids.length ? ladderRows(book.bids, "bid", maxQty)
+      : [el("tr", {}, el("td", { colspan: 3, class: "empty" }, "No buy orders"))]));
+    $("spread").textContent = book.spread == null ? "No spread (one side is empty)" : `Spread ${fmt(book.spread)}`;
+    $("trades").replaceChildren(...(trades.length ? trades.map((t) => el("tr", {},
+      el("td", { class: "mutedc" }, new Date(t.created_at).toLocaleTimeString()),
+      el("td", { class: t.aggressor === "buy" ? "buyc" : "sellc" }, fmt(t.price)),
+      el("td", {}, String(t.quantity))))
+      : [el("tr", {}, el("td", { colspan: 3, class: "empty" }, "No trades yet"))]));
+    await refreshTabs();
+    await refreshMine();
+  } catch (e) {
+    $("msg").className = "msg err"; $("msg").textContent = `Couldn't reach the exchange: ${e.message}`;
+  }
+}
+
+async function refreshMine() {
+  for (const o of mine) {
+    if (o.status === "open" || o.status === "partially_filled") {
+      try { Object.assign(o, await api(`/api/orders/${o.id}`)); } catch (e) { /* keep last known state */ }
+    }
+  }
+  $("mine").replaceChildren(...(mine.length ? mine.slice().reverse().map((o) => {
+    const active = o.status === "open" || o.status === "partially_filled";
+    return el("tr", {},
+      el("td", { class: o.side === "buy" ? "buyc" : "sellc" }, `#${o.id} ${o.side} ${o.symbol}`),
+      el("td", {}, o.type === "market" ? "market" : fmt(o.price)),
+      el("td", {}, `${o.filled}/${o.quantity}`),
+      el("td", { class: "mutedc" }, o.status.replace("_", " ")),
+      el("td", {}, active ? el("button", { class: "x", onclick: () => cancel(o) }, "Cancel") : ""));
+  }) : [el("tr", {}, el("td", { colspan: 5, class: "empty" }, "None yet"))]));
+}
+
+async function cancel(o) {
+  try { Object.assign(o, await api(`/api/orders/${o.id}`, { method: "DELETE" })); }
+  catch (e) { $("msg").className = "msg err"; $("msg").textContent = e.message; }
+  refresh();
+}
+
+function updateButton() {
+  const b = $("submit");
+  b.textContent = `${side === "buy" ? "Buy" : "Sell"} ${symbol || ""}`;
+  b.classList.toggle("sell", side === "sell");
+}
+
+function typeChanged() {
+  const market = $("type").value === "market";
+  $("price").disabled = market;
+  $("price").placeholder = market ? "market orders take the best available price" : "click a price in the book";
+}
+
+document.querySelectorAll(".side").forEach((b) => b.onclick = () => {
+  side = b.dataset.side;
+  document.querySelectorAll(".side").forEach((x) => x.classList.toggle("on", x === b));
+  updateButton();
+});
+$("type").onchange = typeChanged;
+
+$("form").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const type = $("type").value;
+  const body = { symbol, side, type, quantity: Number($("qty").value) };
+  if (type === "limit") body.price = Number($("price").value);
+  const msg = $("msg");
+  try {
+    const res = await api("/api/orders", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    mine.push(res.order);
+    const filled = res.trades.reduce((s, t) => s + t.quantity, 0);
+    const avg = filled ? res.trades.reduce((s, t) => s + t.price * t.quantity, 0) / filled : null;
+    msg.className = "msg ok";
+    msg.textContent = filled
+      ? `Order #${res.order.id}: ${filled} filled at an average of ${fmt(avg)}` +
+        (res.order.status === "partially_filled" ? `, ${res.order.remaining} resting on the book` :
+         res.order.status === "cancelled" ? `, ${res.order.remaining} unfilled and cancelled` : "")
+      : (res.order.status === "cancelled" ? `Order #${res.order.id}: nothing to trade against, cancelled`
+                                          : `Order #${res.order.id} is resting on the book at ${fmt(res.order.price)}`);
+  } catch (e) {
+    msg.className = "msg err"; msg.textContent = e.message;
+  }
+  refresh();
+};
+
+loadTabs().then(() => { updateButton(); typeChanged(); refresh(); });
+setInterval(refresh, 2500);
+</script>
+</body>
+</html>
