@@ -2,7 +2,7 @@
 
 ![tests](https://github.com/KylaQuant/mini-exchange/actions/workflows/tests.yml/badge.svg)
 
-A simulated stock exchange: an order-matching engine with a REST API, a SQLite database and a live web page. Buy and sell orders are matched the way real exchanges do it, by **price, then time**.
+**Live demo:** https://mini-exchange-6thc.onrender.com · **API docs:** https://mini-exchange-6thc.onrender.com/docs (first load can take up to a minute if it's been idle)
 
 **Live demo:** _link added after deployment_ · **API docs:** `/docs` on the live site
 
